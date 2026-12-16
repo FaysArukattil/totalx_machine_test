@@ -1,0 +1,11 @@
+import 'package:flutter/material.dart';
+
+class AppTextField extends StatelessWidget {
+  const AppTextField({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // Commit 6
+    return const Placeholder();
+  }
+}
