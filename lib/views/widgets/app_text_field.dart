@@ -62,11 +62,21 @@ class AppTextField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: const TextStyle(color: AppColors.textSecondary),
-            prefixText: prefixText,
-            prefixStyle: textTheme.bodyMedium?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
+            prefixIcon: prefixText != null
+                ? Padding(
+                    padding: const EdgeInsets.only(left: 16, right: 6),
+                    child: Text(
+                      prefixText!,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  )
+                : null,
+            prefixIconConstraints: prefixText != null
+                ? const BoxConstraints(minWidth: 0, minHeight: 0)
+                : null,
           ),
         ),
       ],
