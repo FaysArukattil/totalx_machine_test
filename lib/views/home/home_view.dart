@@ -5,6 +5,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/user_list_controller.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
+import '../../core/utils/network.dart';
 import '../../core/utils/snackbar.dart';
 import '../../models/user_model.dart';
 import '../add_user/add_user_dialog.dart';
@@ -29,9 +30,17 @@ class _HomeViewState extends State<HomeView> {
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        context.read<UserListController>().loadInitial();
+        _loadUsers();
       }
     });
+  }
+
+  Future<void> _loadUsers() async {
+    final controller = context.read<UserListController>();
+    await controller.loadInitial();
+    if (mounted && controller.error == AppStrings.noInternet) {
+      await showNoInternetDialog(context, onRetry: _loadUsers);
+    }
   }
 
   @override
@@ -83,13 +92,16 @@ class _HomeViewState extends State<HomeView> {
       ),
     );
     if (confirmed == true && mounted) {
-      final deleted =
-          await context.read<UserListController>().deleteUser(user.id);
+      final userController = context.read<UserListController>();
+      final deleted = await userController.deleteUser(user.id);
       if (!mounted) return;
-      showSnackBar(
-        context,
-        deleted ? AppStrings.userDeleted : AppStrings.somethingWrong,
-      );
+      if (deleted) {
+        showSnackBar(context, AppStrings.userDeleted);
+      } else if (userController.error == AppStrings.noInternet) {
+        await showNoInternetDialog(context);
+      } else {
+        showSnackBar(context, AppStrings.somethingWrong);
+      }
     }
   }
 
@@ -120,6 +132,7 @@ class _HomeViewState extends State<HomeView> {
       ),
     );
     if (confirmed == true && mounted) {
+      context.read<UserListController>().clear();
       await context.read<AuthController>().signOut();
     }
   }

@@ -4,18 +4,23 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/constants/app_strings.dart';
+import '../core/utils/network.dart';
 import '../models/user_model.dart';
 import '../services/user_service.dart';
 
 enum AgeFilter { all, older, younger }
 
 class UserListController extends ChangeNotifier {
-  UserListController({UserService? service})
-      : _service = service ?? UserService();
+  UserListController({
+    UserService? service,
+    Future<bool> Function()? checkConnection,
+  })  : _service = service ?? UserService(),
+        _checkConnection = checkConnection ?? hasInternetConnection;
 
   static const int pageSize = 10;
 
   final UserService _service;
+  final Future<bool> Function() _checkConnection;
 
   final List<UserModel> _users = [];
   List<UserModel> get users => List.unmodifiable(_users);
@@ -51,6 +56,9 @@ class UserListController extends ChangeNotifier {
     notifyListeners();
 
     try {
+      if (!await _checkConnection()) {
+        throw const SocketException('No internet');
+      }
       final fetched = await _service.fetchUsers(
         limit: pageSize,
         query: _query,
@@ -77,6 +85,9 @@ class UserListController extends ChangeNotifier {
     notifyListeners();
 
     try {
+      if (!await _checkConnection()) {
+        throw const SocketException('No internet');
+      }
       final cursor = _users.isNotEmpty ? _users.last.createdAt : null;
       final fetched = await _service.fetchUsers(
         limit: pageSize,
@@ -112,6 +123,11 @@ class UserListController extends ChangeNotifier {
 
   Future<bool> deleteUser(String id) async {
     try {
+      if (!await _checkConnection()) {
+        _error = AppStrings.noInternet;
+        notifyListeners();
+        return false;
+      }
       await _service.deleteUser(id);
       _users.removeWhere((u) => u.id == id);
       notifyListeners();
@@ -121,6 +137,15 @@ class UserListController extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  void clear() {
+    _users.clear();
+    _query = '';
+    _filter = AgeFilter.all;
+    _error = null;
+    _hasMore = true;
+    notifyListeners();
   }
 
   List<UserModel> _deduplicate(List<UserModel> items) {

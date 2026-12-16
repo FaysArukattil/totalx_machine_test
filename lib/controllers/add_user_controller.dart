@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../core/constants/app_strings.dart';
+import '../core/utils/network.dart';
 import '../models/user_model.dart';
 import '../services/storage_service.dart';
 import '../services/user_service.dart';
@@ -10,19 +12,25 @@ class AddUserController extends ChangeNotifier {
     UserService? userService,
     StorageService? storageService,
     ImagePicker? picker,
+    Future<bool> Function()? checkConnection,
   })  : _userService = userService ?? UserService(),
         _storageService = storageService ?? StorageService(),
-        _picker = picker ?? ImagePicker();
+        _picker = picker ?? ImagePicker(),
+        _checkConnection = checkConnection ?? hasInternetConnection;
 
   final UserService _userService;
   final StorageService _storageService;
   final ImagePicker _picker;
+  final Future<bool> Function() _checkConnection;
 
   String? _imagePath;
   String? get imagePath => _imagePath;
 
   bool _isSaving = false;
   bool get isSaving => _isSaving;
+
+  String? _error;
+  String? get error => _error;
 
   Future<void> pickImage(ImageSource source) async {
     if (_isSaving) return;
@@ -48,8 +56,14 @@ class AddUserController extends ChangeNotifier {
     UserModel? existingUser,
   }) async {
     if (_isSaving) return false;
+    _error = null;
     _setSaving(true);
     try {
+      if (!await _checkConnection()) {
+        _error = AppStrings.noInternet;
+        return false;
+      }
+
       String? savedFileName = existingUser?.imagePath;
       if (_imagePath != null) {
         savedFileName = await _storageService.saveImage(_imagePath!);
@@ -58,6 +72,7 @@ class AddUserController extends ChangeNotifier {
       if (existingUser != null) {
         final updated = UserModel(
           id: existingUser.id,
+          ownerId: existingUser.ownerId,
           name: name.trim(),
           phone: phone.trim(),
           age: age,
@@ -79,6 +94,7 @@ class AddUserController extends ChangeNotifier {
       return true;
     } catch (e) {
       debugPrint('Save user error: $e');
+      _error = AppStrings.somethingWrong;
       return false;
     } finally {
       _setSaving(false);
@@ -88,6 +104,7 @@ class AddUserController extends ChangeNotifier {
   void reset() {
     _imagePath = null;
     _isSaving = false;
+    _error = null;
     notifyListeners();
   }
 

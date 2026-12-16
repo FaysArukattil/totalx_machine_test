@@ -1,27 +1,43 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/user_model.dart';
 
-/// Firestore access for users.
+/// Firestore access for users, scoped to the signed-in account.
 class UserService {
-  UserService({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+  UserService({FirebaseFirestore? firestore, FirebaseAuth? auth})
+      : _firestore = firestore ?? FirebaseFirestore.instance,
+        _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
 
   CollectionReference<Map<String, dynamic>> get _users =>
       _firestore.collection('users');
 
+  String get _uid {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null || uid.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'unauthenticated',
+        message: 'User must be signed in.',
+      );
+    }
+    return uid;
+  }
+
   Future<void> addUser(UserModel user) async {
+    final data = user.toMap()..['ownerId'] = _uid;
     if (user.id.isEmpty) {
-      await _users.add(user.toMap());
+      await _users.add(data);
     } else {
-      await _users.doc(user.id).set(user.toMap());
+      await _users.doc(user.id).set(data);
     }
   }
 
   Future<void> updateUser(UserModel user) async {
-    await _users.doc(user.id).update(user.toMap());
+    final data = user.toMap()..['ownerId'] = _uid;
+    await _users.doc(user.id).update(data);
   }
 
   Future<void> deleteUser(String id) async {
@@ -34,36 +50,28 @@ class UserService {
     String? ageCategory,
     DateTime? startAfter,
   }) async {
-    Query<Map<String, dynamic>> ref =
-        _users.orderBy('createdAt', descending: true);
+    final snapshot =
+        await _users.where('ownerId', isEqualTo: _uid).get();
 
     final trimmedQuery = query.trim().toLowerCase();
-    if (trimmedQuery.isEmpty && ageCategory == null) {
-      if (startAfter != null) {
-        ref = ref.startAfter([startAfter.millisecondsSinceEpoch]);
-      }
-      final snapshot = await ref.limit(limit).get();
-      return snapshot.docs
-          .map((doc) => UserModel.fromMap(doc.id, doc.data()))
-          .toList();
-    }
-
-    final snapshot = await ref.get();
     var users = snapshot.docs
         .map((doc) => UserModel.fromMap(doc.id, doc.data()))
-        .where((user) {
-          final matchesCategory =
-              ageCategory == null || user.ageCategory == ageCategory;
-          final matchesQuery = trimmedQuery.isEmpty ||
-              user.name.toLowerCase().contains(trimmedQuery) ||
-              user.phone.toLowerCase().contains(trimmedQuery);
-          return matchesCategory && matchesQuery;
-        });
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+    Iterable<UserModel> filtered = users.where((user) {
+      final matchesCategory =
+          ageCategory == null || user.ageCategory == ageCategory;
+      final matchesQuery = trimmedQuery.isEmpty ||
+          user.name.toLowerCase().contains(trimmedQuery) ||
+          user.phone.toLowerCase().contains(trimmedQuery);
+      return matchesCategory && matchesQuery;
+    });
 
     if (startAfter != null) {
-      users = users.where((user) => user.createdAt.isBefore(startAfter));
+      filtered = filtered.where((user) => user.createdAt.isBefore(startAfter));
     }
 
-    return users.take(limit).toList();
+    return filtered.take(limit).toList();
   }
 }

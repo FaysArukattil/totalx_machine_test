@@ -75,7 +75,10 @@ void main() {
   group('UserListController', () {
     test('paginates 25 users with no duplicates', () async {
       final service = FakeUserService(_seedUsers(25));
-      final controller = UserListController(service: service);
+      final controller = UserListController(
+        service: service,
+        checkConnection: () async => true,
+      );
 
       await controller.loadInitial();
       expect(controller.users.length, 10);
@@ -95,7 +98,10 @@ void main() {
 
     test('searches by name (any case) and phone', () async {
       final service = FakeUserService(_seedUsers(15));
-      final controller = UserListController(service: service);
+      final controller = UserListController(
+        service: service,
+        checkConnection: () async => true,
+      );
 
       await controller.search('SAM');
       expect(controller.users.length, 1);
@@ -111,7 +117,10 @@ void main() {
 
     test('filters by age category alone and combined with search', () async {
       final service = FakeUserService(_seedUsers(10));
-      final controller = UserListController(service: service);
+      final controller = UserListController(
+        service: service,
+        checkConnection: () async => true,
+      );
 
       await controller.setFilter(AgeFilter.older);
       expect(controller.users, isNotEmpty);
@@ -128,7 +137,10 @@ void main() {
 
     test('sets friendly no-internet error on SocketException', () async {
       final service = FakeUserService([])..shouldThrowOffline = true;
-      final controller = UserListController(service: service);
+      final controller = UserListController(
+        service: service,
+        checkConnection: () async => false,
+      );
 
       await controller.loadInitial();
       expect(controller.error, AppStrings.noInternet);

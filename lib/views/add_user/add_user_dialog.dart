@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../controllers/add_user_controller.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
+import '../../core/utils/network.dart';
 import '../../core/utils/snackbar.dart';
 import '../../core/utils/validators.dart';
 import '../../models/user_model.dart';
@@ -117,6 +118,8 @@ class _AddUserDialogState extends State<AddUserDialog> {
     if (!mounted) return;
     if (success) {
       Navigator.of(context).pop(true);
+    } else if (controller.error == AppStrings.noInternet) {
+      await showNoInternetDialog(context);
     } else {
       showSnackBar(context, AppStrings.somethingWrong);
     }

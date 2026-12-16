@@ -5,6 +5,7 @@ import '../../controllers/auth_controller.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
+import '../../core/utils/network.dart';
 import '../../core/utils/snackbar.dart';
 import '../widgets/app_button.dart';
 
@@ -12,11 +13,25 @@ class LoginView extends StatelessWidget {
   const LoginView({super.key});
 
   Future<void> _signIn(BuildContext context) async {
+    if (!await hasInternetConnection()) {
+      if (context.mounted) {
+        await showNoInternetDialog(context, onRetry: () => _signIn(context));
+      }
+      return;
+    }
+    if (!context.mounted) return;
+
     final result = await context.read<AuthController>().signInWithGoogle();
     if (!context.mounted) return;
     switch (result) {
       case AuthResult.failed:
-        showSnackBar(context, AppStrings.signInFailed);
+        final online = await hasInternetConnection();
+        if (!context.mounted) return;
+        if (!online) {
+          await showNoInternetDialog(context, onRetry: () => _signIn(context));
+        } else {
+          showSnackBar(context, AppStrings.signInFailed);
+        }
       case AuthResult.cancelled:
         showSnackBar(context, AppStrings.signInCancelled);
       case AuthResult.success:

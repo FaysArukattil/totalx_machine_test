@@ -5,10 +5,12 @@ class UserModel {
     required this.phone,
     required this.age,
     required this.createdAt,
+    this.ownerId = '',
     this.imagePath,
   });
 
   final String id;
+  final String ownerId;
   final String name;
   final String phone;
   final int age;
@@ -22,6 +24,7 @@ class UserModel {
   factory UserModel.fromMap(String id, Map<String, dynamic> map) {
     return UserModel(
       id: id,
+      ownerId: map['ownerId'] as String? ?? '',
       name: map['name'] as String? ?? '',
       phone: map['phone'] as String? ?? '',
       age: map['age'] as int? ?? 0,
@@ -33,6 +36,7 @@ class UserModel {
   }
 
   Map<String, dynamic> toMap() => {
+        'ownerId': ownerId,
         'name': name,
         'nameLower': name.toLowerCase(),
         'phone': phone,
