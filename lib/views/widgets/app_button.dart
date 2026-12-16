@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import 'app_loader.dart';
 
 class AppButton extends StatelessWidget {
   const AppButton({
@@ -24,13 +25,9 @@ class AppButton extends StatelessWidget {
     final handler = isLoading ? null : onPressed;
 
     final child = isLoading
-        ? SizedBox(
-            height: 20,
-            width: 20,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: outlined ? AppColors.accent : Colors.white,
-            ),
+        ? AppLoader(
+            size: 20,
+            color: outlined ? AppColors.accent : Colors.white,
           )
         : Row(
             mainAxisSize: MainAxisSize.min,

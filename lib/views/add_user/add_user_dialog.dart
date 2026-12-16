@@ -13,6 +13,7 @@ import '../../core/utils/snackbar.dart';
 import '../../core/utils/validators.dart';
 import '../../models/user_model.dart';
 import '../../services/storage_service.dart';
+import '../widgets/app_loader.dart';
 import '../widgets/app_text_field.dart';
 
 class AddUserDialog extends StatefulWidget {
@@ -227,14 +228,7 @@ class _AddUserDialogState extends State<AddUserDialog> {
                       ),
                     ),
                     child: controller.isSaving
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
+                        ? const AppLoader(size: 18, color: Colors.white)
                         : const Text(AppStrings.save),
                   ),
                 ],

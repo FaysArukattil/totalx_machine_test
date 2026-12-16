@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -18,10 +19,8 @@ class _SplashViewState extends State<SplashView>
   late final AnimationController _controller;
   late final Animation<double> _wordOpacity;
   late final Animation<Offset> _wordSlide;
-  late final Animation<double> _badgeScale;
-  late final Animation<double> _badgeOpacity;
+  late final Animation<double> _badgeSpin;
   late final Animation<double> _taglineOpacity;
-  late final Animation<double> _loaderProgress;
   Timer? _navTimer;
 
   @override
@@ -29,7 +28,7 @@ class _SplashViewState extends State<SplashView>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
+      duration: const Duration(milliseconds: 1500),
     );
 
     _wordOpacity = CurvedAnimation(
@@ -44,13 +43,11 @@ class _SplashViewState extends State<SplashView>
       curve: const Interval(0.0, 0.45, curve: Curves.easeOutCubic),
     ));
 
-    _badgeScale = Tween<double>(begin: 0.4, end: 1.0).animate(CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.22, 0.65, curve: Curves.easeOutBack),
-    ));
-    _badgeOpacity = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.22, 0.5, curve: Curves.easeIn),
+    _badgeSpin = Tween<double>(begin: 0, end: math.pi * 2).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.15, 0.85, curve: Curves.easeInOutCubic),
+      ),
     );
 
     _taglineOpacity = CurvedAnimation(
@@ -58,13 +55,8 @@ class _SplashViewState extends State<SplashView>
       curve: const Interval(0.5, 0.85, curve: Curves.easeOut),
     );
 
-    _loaderProgress = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.15, 1.0, curve: Curves.easeInOutCubic),
-    );
-
     _controller.forward();
-    _navTimer = Timer(const Duration(milliseconds: 2100), _goNext);
+    _navTimer = Timer(const Duration(milliseconds: 1900), _goNext);
   }
 
   void _goNext() {
@@ -91,94 +83,77 @@ class _SplashViewState extends State<SplashView>
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
-        child: Column(
-          children: [
-            const Spacer(),
-            Center(
-              child: Column(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      SlideTransition(
-                        position: _wordSlide,
-                        child: FadeTransition(
-                          opacity: _wordOpacity,
-                          child: const Text(
-                            'TOTAL-',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 34,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 3.0,
-                            ),
-                          ),
+                  SlideTransition(
+                    position: _wordSlide,
+                    child: FadeTransition(
+                      opacity: _wordOpacity,
+                      child: const Text(
+                        'TOTAL-',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 34,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 3.0,
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      FadeTransition(
-                        opacity: _badgeOpacity,
-                        child: ScaleTransition(
-                          scale: _badgeScale,
-                          child: ClipPath(
-                            clipper: _SplashBadgeClipper(),
-                            child: Container(
-                              color: _brandYellow,
-                              padding:
-                                  const EdgeInsets.fromLTRB(12, 6, 12, 10),
-                              child: const Text(
-                                'X',
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontSize: 34,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.0,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                  const SizedBox(height: 14),
-                  FadeTransition(
-                    opacity: _taglineOpacity,
-                    child: const Text(
-                      'INNOVATE. ELEVATE. SUCCEED',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        letterSpacing: 2.2,
+                  const SizedBox(width: 4),
+                  AnimatedBuilder(
+                    animation: _badgeSpin,
+                    builder: (_, child) {
+                      final angle = _badgeSpin.value;
+                      final transform = Matrix4.identity()
+                        ..setEntry(3, 2, 0.002)
+                        ..rotateY(angle);
+                      return Transform(
+                        alignment: Alignment.center,
+                        transform: transform,
+                        child: child,
+                      );
+                    },
+                    child: ClipPath(
+                      clipper: _SplashBadgeClipper(),
+                      child: Container(
+                        color: _brandYellow,
+                        padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+                        child: const Text(
+                          'X',
+                          style: TextStyle(
+                            color: Colors.black,
+                            fontSize: 34,
+                            fontWeight: FontWeight.w800,
+                            height: 1.0,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 48),
-              child: SizedBox(
-                width: 140,
-                height: 3,
-                child: AnimatedBuilder(
-                  animation: _loaderProgress,
-                  builder: (_, __) => ClipRRect(
-                    borderRadius: BorderRadius.circular(2),
-                    child: LinearProgressIndicator(
-                      value: _loaderProgress.value,
-                      backgroundColor: Colors.white12,
-                      valueColor: const AlwaysStoppedAnimation(_brandYellow),
-                    ),
+              const SizedBox(height: 14),
+              FadeTransition(
+                opacity: _taglineOpacity,
+                child: const Text(
+                  'INNOVATE. ELEVATE. SUCCEED',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: 2.2,
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

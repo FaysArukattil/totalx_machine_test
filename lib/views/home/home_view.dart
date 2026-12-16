@@ -9,6 +9,7 @@ import '../../core/utils/network.dart';
 import '../../core/utils/snackbar.dart';
 import '../../models/user_model.dart';
 import '../add_user/add_user_dialog.dart';
+import '../widgets/app_loader.dart';
 import '../widgets/empty_state.dart';
 import 'widgets/search_bar.dart';
 import 'widgets/sort_sheet.dart';
@@ -23,6 +24,8 @@ class HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<HomeView> {
   final _scrollController = ScrollController();
+  double _pullOffset = 0;
+  bool _isRefreshing = false;
 
   @override
   void initState() {
@@ -66,75 +69,107 @@ class _HomeViewState extends State<HomeView> {
   }
 
   Future<void> _confirmDelete(UserModel user) async {
-    final confirmed = await showDialog<bool>(
+    var isDeleting = false;
+    final deleted = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(AppStrings.deleteUser),
-        content: Text('Are you sure you want to delete ${user.name}?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(
-              AppStrings.cancel,
-              style: TextStyle(color: AppColors.textSecondary),
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text(AppStrings.deleteUser),
+          content: Text('Are you sure you want to delete ${user.name}?'),
+          actions: [
+            TextButton(
+              onPressed: isDeleting
+                  ? null
+                  : () => Navigator.of(dialogContext).pop(null),
+              child: const Text(
+                AppStrings.cancel,
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
             ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(
-              AppStrings.delete,
-              style: TextStyle(color: AppColors.error),
+            TextButton(
+              onPressed: isDeleting
+                  ? null
+                  : () async {
+                      setDialogState(() => isDeleting = true);
+                      final ok = await this
+                          .context
+                          .read<UserListController>()
+                          .deleteUser(user.id);
+                      if (dialogContext.mounted) {
+                        Navigator.of(dialogContext).pop(ok);
+                      }
+                    },
+              child: isDeleting
+                  ? const AppLoader(size: 22)
+                  : const Text(
+                      AppStrings.delete,
+                      style: TextStyle(color: AppColors.error),
+                    ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
-    if (confirmed == true && mounted) {
-      final userController = context.read<UserListController>();
-      final deleted = await userController.deleteUser(user.id);
-      if (!mounted) return;
-      if (deleted) {
-        showSnackBar(context, AppStrings.userDeleted);
-      } else if (userController.error == AppStrings.noInternet) {
-        await showNoInternetDialog(context);
-      } else {
-        showSnackBar(context, AppStrings.somethingWrong);
-      }
+
+    if (deleted == null || !mounted) return;
+    if (deleted) {
+      showSnackBar(context, AppStrings.userDeleted);
+    } else if (context.read<UserListController>().error ==
+        AppStrings.noInternet) {
+      await showNoInternetDialog(context);
+    } else {
+      showSnackBar(context, AppStrings.somethingWrong);
     }
   }
 
   Future<void> _confirmSignOut() async {
-    final confirmed = await showDialog<bool>(
+    var isSigningOut = false;
+    await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(AppStrings.signOut),
-        content: const Text('Are you sure you want to sign out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(
-              AppStrings.cancel,
-              style: TextStyle(color: AppColors.textSecondary),
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text(AppStrings.signOut),
+          content: const Text('Are you sure you want to sign out?'),
+          actions: [
+            TextButton(
+              onPressed: isSigningOut
+                  ? null
+                  : () => Navigator.of(dialogContext).pop(),
+              child: const Text(
+                AppStrings.cancel,
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
             ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(
-              AppStrings.signOut,
-              style: TextStyle(color: AppColors.error),
+            TextButton(
+              onPressed: isSigningOut
+                  ? null
+                  : () async {
+                      setDialogState(() => isSigningOut = true);
+                      this.context.read<UserListController>().clear();
+                      await this.context.read<AuthController>().signOut();
+                      if (dialogContext.mounted) {
+                        Navigator.of(dialogContext).pop();
+                      }
+                    },
+              child: isSigningOut
+                  ? const AppLoader(size: 22)
+                  : const Text(
+                      AppStrings.signOut,
+                      style: TextStyle(color: AppColors.error),
+                    ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
-    if (confirmed == true && mounted) {
-      context.read<UserListController>().clear();
-      await context.read<AuthController>().signOut();
-    }
   }
 
   Future<void> _openSortSheet(UserListController controller) async {
@@ -148,6 +183,44 @@ class _HomeViewState extends State<HomeView> {
     );
     if (selected != null && mounted) {
       controller.setFilter(selected);
+    }
+  }
+
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (_isRefreshing) return false;
+    if (notification is OverscrollNotification && notification.overscroll < 0) {
+      setState(() {
+        _pullOffset = (_pullOffset - notification.overscroll).clamp(0.0, 68.0);
+      });
+    } else if (notification is ScrollUpdateNotification &&
+        notification.metrics.pixels < 0) {
+      setState(() {
+        _pullOffset = (-notification.metrics.pixels).clamp(0.0, 68.0);
+      });
+    } else if (notification is ScrollEndNotification && _pullOffset > 0) {
+      if (_pullOffset >= 52) {
+        _triggerRefresh();
+      } else {
+        setState(() => _pullOffset = 0);
+      }
+    }
+    return false;
+  }
+
+  Future<void> _triggerRefresh() async {
+    setState(() {
+      _isRefreshing = true;
+      _pullOffset = 56;
+    });
+    try {
+      await _loadUsers();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRefreshing = false;
+          _pullOffset = 0;
+        });
+      }
     }
   }
 
@@ -243,9 +316,21 @@ class _HomeViewState extends State<HomeView> {
               ),
             ),
           ),
+          AnimatedContainer(
+            duration: Duration(milliseconds: _isRefreshing ? 200 : 120),
+            height: _isRefreshing ? 64 : _pullOffset,
+            clipBehavior: Clip.hardEdge,
+            decoration: const BoxDecoration(),
+            child: const OverflowBox(
+              minHeight: 0,
+              maxHeight: 64,
+              alignment: Alignment.center,
+              child: AppLoader(size: 40),
+            ),
+          ),
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: controller.refresh,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _handleScrollNotification,
               child: _buildBody(controller, users, textTheme),
             ),
           ),
@@ -265,7 +350,7 @@ class _HomeViewState extends State<HomeView> {
   ) {
     if (controller.isLoading && users.isEmpty) {
       return const Center(
-        child: CircularProgressIndicator(color: AppColors.accent),
+        child: AppLoader(size: 54),
       );
     }
 
@@ -316,10 +401,7 @@ class _HomeViewState extends State<HomeView> {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
             child: Center(
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.accent,
-              ),
+              child: AppLoader(size: 36),
             ),
           );
         }

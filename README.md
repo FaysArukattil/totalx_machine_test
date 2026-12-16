@@ -4,7 +4,7 @@ Flutter application with Firebase Google Sign-In and user management, built usin
 
 ## Features
 
-- **Custom Animated Splash & Branding**: Staggered Total-X launch animation and matching app icon.
+- **Custom Splash & Branded 3D Loader**: Animated Total-X splash screen (single 360° spin on the X badge) and a custom 3D glass `AppLoader` across sign-in, initial load, pull-to-refresh, pagination, add/edit, delete, and sign-out states.
 - **Google Sign-In (Firebase Auth)**: Persistent auth session via `AuthGate` with sign-in cancellation handling and logout confirmation dialog.
 - **User Management (CRUD)**:
   - Add, edit, and delete users with Name, `+91` Phone Number, Age, and optional profile photo (Camera / Gallery).
@@ -34,7 +34,7 @@ lib/
     ├── auth/        # login_view
     ├── home/        # home_view, widgets/ (user_tile, search_bar, sort_sheet)
     ├── add_user/    # add_user_dialog
-    └── widgets/     # app_button, app_text_field, empty_state
+    └── widgets/     # app_button, app_loader, app_text_field, empty_state
 ```
 
 ## Setup
