@@ -24,7 +24,18 @@ class UserService {
     int limit = 10,
     String query = '',
     String? ageCategory,
-  }) {
-    throw UnimplementedError();
+    DateTime? startAfter,
+  }) async {
+    Query<Map<String, dynamic>> ref =
+        _users.orderBy('createdAt', descending: true);
+
+    if (startAfter != null) {
+      ref = ref.startAfter([startAfter.millisecondsSinceEpoch]);
+    }
+
+    final snapshot = await ref.limit(limit).get();
+    return snapshot.docs
+        .map((doc) => UserModel.fromMap(doc.id, doc.data()))
+        .toList();
   }
 }

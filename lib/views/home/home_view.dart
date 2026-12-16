@@ -6,15 +6,51 @@ import '../../controllers/user_list_controller.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/utils/snackbar.dart';
+import '../../models/user_model.dart';
 import '../add_user/add_user_dialog.dart';
 import 'widgets/user_tile.dart';
 
-class HomeView extends StatelessWidget {
+class HomeView extends StatefulWidget {
   const HomeView({super.key});
 
   @override
+  State<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<HomeView> {
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<UserListController>().loadInitial();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 200) {
+      context.read<UserListController>().loadMore();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final users = context.watch<UserListController>().users;
+    final controller = context.watch<UserListController>();
+    final users = controller.users;
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -111,34 +147,10 @@ class HomeView extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: users.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          AppStrings.noUsers,
-                          style: textTheme.titleSmall?.copyWith(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          AppStrings.noUsersHint,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
-                    itemCount: users.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (_, index) => UserTile(user: users[index]),
-                  ),
+            child: RefreshIndicator(
+              onRefresh: controller.refresh,
+              child: _buildBody(controller, users, textTheme),
+            ),
           ),
         ],
       ),
@@ -150,10 +162,96 @@ class HomeView extends StatelessWidget {
           );
           if (added == true && context.mounted) {
             showSnackBar(context, AppStrings.userAdded);
+            context.read<UserListController>().refresh();
           }
         },
         child: const Icon(Icons.add),
       ),
+    );
+  }
+
+  Widget _buildBody(
+    UserListController controller,
+    List<UserModel> users,
+    TextTheme textTheme,
+  ) {
+    if (controller.isLoading && users.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (controller.error != null && users.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                controller.error!,
+                textAlign: TextAlign.center,
+                style: textTheme.titleSmall?.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: controller.loadInitial,
+                child: const Text(AppStrings.retry),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (users.isEmpty) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          SizedBox(
+            height: 320,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    AppStrings.noUsers,
+                    style: textTheme.titleSmall?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    AppStrings.noUsersHint,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return ListView.separated(
+      controller: _scrollController,
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+      itemCount: users.length + (controller.isLoadingMore ? 1 : 0),
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (_, index) {
+        if (index >= users.length) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          );
+        }
+        return UserTile(user: users[index]);
+      },
     );
   }
 }
