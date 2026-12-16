@@ -8,6 +8,7 @@ import '../../core/constants/app_strings.dart';
 import '../../core/utils/snackbar.dart';
 import '../../models/user_model.dart';
 import '../add_user/add_user_dialog.dart';
+import '../widgets/empty_state.dart';
 import 'widgets/search_bar.dart';
 import 'widgets/sort_sheet.dart';
 import 'widgets/user_tile.dart';
@@ -39,6 +40,37 @@ class _HomeViewState extends State<HomeView> {
       ..removeListener(_onScroll)
       ..dispose();
     super.dispose();
+  }
+
+  Future<void> _confirmSignOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(AppStrings.signOut),
+        content: const Text('Are you sure you want to sign out?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(
+              AppStrings.cancel,
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(
+              AppStrings.signOut,
+              style: TextStyle(color: AppColors.error),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      await context.read<AuthController>().signOut();
+    }
   }
 
   Future<void> _openSortSheet(UserListController controller) async {
@@ -75,21 +107,15 @@ class _HomeViewState extends State<HomeView> {
         foregroundColor: Colors.white,
         elevation: 0,
         titleSpacing: 16,
-        title: const Row(
-          children: [
-            Icon(Icons.location_on, size: 18, color: Colors.white),
-            SizedBox(width: 6),
-            Text(
-              'Nilambur',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-            ),
-          ],
+        title: const Text(
+          AppStrings.appName,
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
         ),
         actions: [
           IconButton(
             tooltip: AppStrings.signOut,
             icon: const Icon(Icons.logout),
-            onPressed: () => context.read<AuthController>().signOut(),
+            onPressed: _confirmSignOut,
           ),
         ],
       ),
@@ -110,17 +136,36 @@ class _HomeViewState extends State<HomeView> {
                 SizedBox(
                   height: 46,
                   width: 46,
-                  child: Material(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(10),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: () => _openSortSheet(controller),
-                      child: const Icon(
-                        Icons.filter_list,
-                        color: Colors.white,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Material(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(10),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () => _openSortSheet(controller),
+                            child: const Icon(
+                              Icons.filter_list,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      if (controller.filter != AgeFilter.all)
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: AppColors.accent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],
@@ -166,61 +211,40 @@ class _HomeViewState extends State<HomeView> {
     TextTheme textTheme,
   ) {
     if (controller.isLoading && users.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (controller.error != null && users.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                controller.error!,
-                textAlign: TextAlign.center,
-                style: textTheme.titleSmall?.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: controller.loadInitial,
-                child: const Text(AppStrings.retry),
-              ),
-            ],
-          ),
-        ),
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.accent),
       );
     }
 
-    if (users.isEmpty) {
+    if (controller.error != null && users.isEmpty) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           SizedBox(
-            height: 320,
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    AppStrings.noUsers,
-                    style: textTheme.titleSmall?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    AppStrings.noUsersHint,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
+            height: 360,
+            child: EmptyState(
+              icon: Icons.wifi_off_rounded,
+              title: controller.error!,
+              actionLabel: AppStrings.retry,
+              onAction: controller.loadInitial,
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (users.isEmpty) {
+      final hasFilters =
+          controller.query.isNotEmpty || controller.filter != AgeFilter.all;
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          SizedBox(
+            height: 360,
+            child: EmptyState(
+              icon: Icons.people_outline,
+              title: AppStrings.noUsers,
+              subtitle: hasFilters ? null : AppStrings.noUsersHint,
             ),
           ),
         ],
@@ -229,6 +253,7 @@ class _HomeViewState extends State<HomeView> {
 
     return ListView.separated(
       controller: _scrollController,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
       itemCount: users.length + (controller.isLoadingMore ? 1 : 0),
@@ -237,7 +262,12 @@ class _HomeViewState extends State<HomeView> {
         if (index >= users.length) {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
-            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            child: Center(
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.accent,
+              ),
+            ),
           );
         }
         return UserTile(user: users[index]);
