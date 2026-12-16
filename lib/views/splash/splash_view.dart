@@ -80,79 +80,88 @@ class _SplashViewState extends State<SplashView>
 
   @override
   Widget build(BuildContext context) {
+    final shortest = MediaQuery.sizeOf(context).shortestSide;
+    final logoFontSize = (shortest * 0.09).clamp(24.0, 36.0);
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
         child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  SlideTransition(
-                    position: _wordSlide,
-                    child: FadeTransition(
-                      opacity: _wordOpacity,
-                      child: const Text(
-                        'TOTAL-',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 34,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 3.0,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  AnimatedBuilder(
-                    animation: _badgeSpin,
-                    builder: (_, child) {
-                      final angle = _badgeSpin.value;
-                      final transform = Matrix4.identity()
-                        ..setEntry(3, 2, 0.002)
-                        ..rotateY(angle);
-                      return Transform(
-                        alignment: Alignment.center,
-                        transform: transform,
-                        child: child,
-                      );
-                    },
-                    child: ClipPath(
-                      clipper: _SplashBadgeClipper(),
-                      child: Container(
-                        color: _brandYellow,
-                        padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-                        child: const Text(
-                          'X',
-                          style: TextStyle(
-                            color: Colors.black,
-                            fontSize: 34,
-                            fontWeight: FontWeight.w800,
-                            height: 1.0,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      SlideTransition(
+                        position: _wordSlide,
+                        child: FadeTransition(
+                          opacity: _wordOpacity,
+                          child: Text(
+                            'TOTAL-',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: logoFontSize,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 3.0,
+                            ),
                           ),
                         ),
+                      ),
+                      const SizedBox(width: 4),
+                      AnimatedBuilder(
+                        animation: _badgeSpin,
+                        builder: (_, child) {
+                          final angle = _badgeSpin.value;
+                          final transform = Matrix4.identity()
+                            ..setEntry(3, 2, 0.002)
+                            ..rotateY(angle);
+                          return Transform(
+                            alignment: Alignment.center,
+                            transform: transform,
+                            child: child,
+                          );
+                        },
+                        child: ClipPath(
+                          clipper: _SplashBadgeClipper(),
+                          child: Container(
+                            color: _brandYellow,
+                            padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+                            child: Text(
+                              'X',
+                              style: TextStyle(
+                                color: Colors.black,
+                                fontSize: logoFontSize,
+                                fontWeight: FontWeight.w800,
+                                height: 1.0,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  FadeTransition(
+                    opacity: _taglineOpacity,
+                    child: const Text(
+                      'INNOVATE. ELEVATE. SUCCEED',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                        letterSpacing: 2.2,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
-              FadeTransition(
-                opacity: _taglineOpacity,
-                child: const Text(
-                  'INNOVATE. ELEVATE. SUCCEED',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    letterSpacing: 2.2,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

@@ -331,7 +331,19 @@ class _HomeViewState extends State<HomeView> {
           Expanded(
             child: NotificationListener<ScrollNotification>(
               onNotification: _handleScrollNotification,
-              child: _buildBody(controller, users, textTheme),
+              child: OrientationBuilder(
+                builder: (context, orientation) {
+                  return LayoutBuilder(
+                    builder: (context, constraints) => _buildBody(
+                      controller,
+                      users,
+                      textTheme,
+                      useGrid: orientation == Orientation.landscape ||
+                          constraints.maxWidth >= 600,
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ],
@@ -346,8 +358,9 @@ class _HomeViewState extends State<HomeView> {
   Widget _buildBody(
     UserListController controller,
     List<UserModel> users,
-    TextTheme textTheme,
-  ) {
+    TextTheme textTheme, {
+    bool useGrid = false,
+  }) {
     if (controller.isLoading && users.isEmpty) {
       return const Center(
         child: AppLoader(size: 54),
@@ -359,12 +372,12 @@ class _HomeViewState extends State<HomeView> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           SizedBox(
-            height: 360,
+            height: 280,
             child: EmptyState(
               icon: Icons.wifi_off_rounded,
               title: controller.error!,
               actionLabel: AppStrings.retry,
-              onAction: controller.loadInitial,
+              onAction: _loadUsers,
             ),
           ),
         ],
@@ -378,7 +391,7 @@ class _HomeViewState extends State<HomeView> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           SizedBox(
-            height: 360,
+            height: 280,
             child: EmptyState(
               icon: Icons.people_outline,
               title: AppStrings.noUsers,
@@ -386,6 +399,33 @@ class _HomeViewState extends State<HomeView> {
             ),
           ),
         ],
+      );
+    }
+
+    if (useGrid) {
+      return GridView.builder(
+        controller: _scrollController,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 12,
+          mainAxisExtent: 92,
+        ),
+        itemCount: users.length + (controller.isLoadingMore ? 1 : 0),
+        itemBuilder: (_, index) {
+          if (index >= users.length) {
+            return const Center(child: AppLoader(size: 36));
+          }
+          final user = users[index];
+          return UserTile(
+            user: user,
+            onEdit: () => _openUserDialog(user: user),
+            onDelete: () => _confirmDelete(user),
+          );
+        },
       );
     }
 

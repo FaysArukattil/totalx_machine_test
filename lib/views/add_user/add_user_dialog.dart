@@ -134,111 +134,144 @@ class _AddUserDialogState extends State<AddUserDialog> {
 
     return Dialog(
       backgroundColor: AppColors.surface,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _isEditing ? AppStrings.editUser : AppStrings.addUser,
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Center(
-                child: _AvatarPicker(
-                  imagePath: previewPath,
-                  onTap: _showImageSourceSheet,
-                ),
-              ),
-              const SizedBox(height: 18),
-              AppTextField(
-                label: AppStrings.name,
-                controller: _nameController,
-                validator: Validators.name,
-                hintText: 'Enter name',
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                enabled: !controller.isSaving,
-              ),
-              const SizedBox(height: 14),
-              AppTextField(
-                label: AppStrings.phone,
-                controller: _phoneController,
-                validator: Validators.phone,
-                prefixText: '+91',
-                hintText: 'Enter 10-digit number',
-                keyboardType: TextInputType.phone,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(10),
-                ],
-                textInputAction: TextInputAction.next,
-                enabled: !controller.isSaving,
-              ),
-              const SizedBox(height: 14),
-              AppTextField(
-                label: AppStrings.age,
-                controller: _ageController,
-                validator: Validators.age,
-                hintText: 'Enter age (1-120)',
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(3),
-                ],
-                textInputAction: TextInputAction.done,
-                enabled: !controller.isSaving,
-              ),
-              const SizedBox(height: 22),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: controller.isSaving
-                        ? null
-                        : () => Navigator.of(context).pop(false),
-                    style: TextButton.styleFrom(
-                      backgroundColor: const Color(0xFFE0E0E0),
-                      foregroundColor: AppColors.textSecondary,
-                      minimumSize: const Size(100, 40),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: OrientationBuilder(
+          builder: (context, orientation) {
+            final isLandscape = orientation == Orientation.landscape;
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isEditing ? AppStrings.editUser : AppStrings.addUser,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
                       ),
                     ),
-                    child: const Text(AppStrings.cancel),
-                  ),
-                  const SizedBox(width: 10),
-                  ElevatedButton(
-                    onPressed: controller.isSaving ? null : _save,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.accent,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(100, 40),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                    const SizedBox(height: 16),
+                    if (isLandscape)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12, right: 20),
+                            child: _AvatarPicker(
+                              imagePath: previewPath,
+                              onTap: _showImageSourceSheet,
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: _buildFields(controller),
+                            ),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      Center(
+                        child: _AvatarPicker(
+                          imagePath: previewPath,
+                          onTap: _showImageSourceSheet,
+                        ),
                       ),
+                      const SizedBox(height: 18),
+                      ..._buildFields(controller),
+                    ],
+                    const SizedBox(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: controller.isSaving
+                              ? null
+                              : () => Navigator.of(context).pop(false),
+                          style: TextButton.styleFrom(
+                            backgroundColor: const Color(0xFFE0E0E0),
+                            foregroundColor: AppColors.textSecondary,
+                            minimumSize: const Size(100, 40),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text(AppStrings.cancel),
+                        ),
+                        const SizedBox(width: 10),
+                        ElevatedButton(
+                          onPressed: controller.isSaving ? null : _save,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.accent,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(100, 40),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: controller.isSaving
+                              ? const AppLoader(size: 18, color: Colors.white)
+                              : const Text(AppStrings.save),
+                        ),
+                      ],
                     ),
-                    child: controller.isSaving
-                        ? const AppLoader(size: 18, color: Colors.white)
-                        : const Text(AppStrings.save),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
   }
+
+  List<Widget> _buildFields(AddUserController controller) => [
+        AppTextField(
+          label: AppStrings.name,
+          controller: _nameController,
+          validator: Validators.name,
+          hintText: 'Enter name',
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
+          enabled: !controller.isSaving,
+        ),
+        const SizedBox(height: 14),
+        AppTextField(
+          label: AppStrings.phone,
+          controller: _phoneController,
+          validator: Validators.phone,
+          prefixText: '+91',
+          hintText: 'Enter 10-digit number',
+          keyboardType: TextInputType.phone,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(10),
+          ],
+          textInputAction: TextInputAction.next,
+          enabled: !controller.isSaving,
+        ),
+        const SizedBox(height: 14),
+        AppTextField(
+          label: AppStrings.age,
+          controller: _ageController,
+          validator: Validators.age,
+          hintText: 'Enter age (1-120)',
+          keyboardType: TextInputType.number,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(3),
+          ],
+          textInputAction: TextInputAction.done,
+          enabled: !controller.isSaving,
+        ),
+      ];
 }
 
 class _AvatarPicker extends StatelessWidget {
