@@ -8,6 +8,7 @@ import '../../core/constants/app_strings.dart';
 import '../../core/utils/snackbar.dart';
 import '../../models/user_model.dart';
 import '../add_user/add_user_dialog.dart';
+import 'widgets/search_bar.dart';
 import 'widgets/user_tile.dart';
 
 class HomeView extends StatefulWidget {
@@ -85,35 +86,9 @@ class _HomeViewState extends State<HomeView> {
             child: Row(
               children: [
                 Expanded(
-                  child: TextField(
-                    readOnly: true,
-                    decoration: InputDecoration(
-                      hintText: AppStrings.searchHint,
-                      hintStyle: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 14,
-                      ),
-                      prefixIcon: const Icon(
-                        Icons.search,
-                        color: AppColors.textPrimary,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(28),
-                        borderSide: const BorderSide(color: AppColors.border),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(28),
-                        borderSide: const BorderSide(color: AppColors.border),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(28),
-                        borderSide: const BorderSide(color: AppColors.border),
-                      ),
-                    ),
+                  child: UserSearchBar(
+                    onChanged: (query) =>
+                        context.read<UserListController>().search(query),
                   ),
                 ),
                 const SizedBox(width: 10),

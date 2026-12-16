@@ -29,6 +29,17 @@ class UserService {
     Query<Map<String, dynamic>> ref =
         _users.orderBy('createdAt', descending: true);
 
+    final trimmedQuery = query.trim().toLowerCase();
+    if (trimmedQuery.isNotEmpty) {
+      final snapshot = await ref.get();
+      return snapshot.docs
+          .map((doc) => UserModel.fromMap(doc.id, doc.data()))
+          .where((user) =>
+              user.name.toLowerCase().contains(trimmedQuery) ||
+              user.phone.toLowerCase().contains(trimmedQuery))
+          .toList();
+    }
+
     if (startAfter != null) {
       ref = ref.startAfter([startAfter.millisecondsSinceEpoch]);
     }

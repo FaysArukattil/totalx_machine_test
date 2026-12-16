@@ -20,6 +20,9 @@ class UserListController extends ChangeNotifier {
   final List<UserModel> _users = [];
   List<UserModel> get users => List.unmodifiable(_users);
 
+  String _query = '';
+  String get query => _query;
+
   AgeFilter _filter = AgeFilter.all;
   AgeFilter get filter => _filter;
 
@@ -36,18 +39,20 @@ class UserListController extends ChangeNotifier {
   String? get error => _error;
 
   Future<void> loadInitial() async {
-    if (_isLoading) return;
     _isLoading = true;
     _error = null;
     _hasMore = true;
     notifyListeners();
 
     try {
-      final fetched = await _service.fetchUsers(limit: pageSize);
+      final fetched = await _service.fetchUsers(
+        limit: pageSize,
+        query: _query,
+      );
       _users
         ..clear()
         ..addAll(_deduplicate(fetched));
-      _hasMore = fetched.length == pageSize;
+      _hasMore = _query.isEmpty && fetched.length == pageSize;
     } catch (e) {
       _error = _friendlyError(e);
     } finally {
@@ -59,7 +64,7 @@ class UserListController extends ChangeNotifier {
   Future<void> refresh() => loadInitial();
 
   Future<void> loadMore() async {
-    if (_isLoading || _isLoadingMore || !_hasMore) return;
+    if (_isLoading || _isLoadingMore || !_hasMore || _query.isNotEmpty) return;
     _isLoadingMore = true;
     _error = null;
     notifyListeners();
@@ -68,6 +73,7 @@ class UserListController extends ChangeNotifier {
       final cursor = _users.isNotEmpty ? _users.last.createdAt : null;
       final fetched = await _service.fetchUsers(
         limit: pageSize,
+        query: _query,
         startAfter: cursor,
       );
       final existingIds = _users.map((u) => u.id).toSet();
@@ -83,8 +89,11 @@ class UserListController extends ChangeNotifier {
     }
   }
 
-  void search(String query) {
-    // Commit 8
+  Future<void> search(String query) async {
+    final normalized = query.trim();
+    if (_query == normalized) return;
+    _query = normalized;
+    await loadInitial();
   }
 
   void setFilter(AgeFilter filter) {
