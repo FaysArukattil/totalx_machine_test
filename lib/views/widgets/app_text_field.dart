@@ -12,7 +12,9 @@ class AppTextField extends StatelessWidget {
     this.keyboardType,
     this.inputFormatters,
     this.textInputAction,
+    this.textCapitalization = TextCapitalization.none,
     this.hintText,
+    this.prefixText,
     this.enabled = true,
   });
 
@@ -22,7 +24,9 @@ class AppTextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
   final TextInputAction? textInputAction;
+  final TextCapitalization textCapitalization;
   final String? hintText;
+  final String? prefixText;
   final bool enabled;
 
   @override
@@ -49,6 +53,7 @@ class AppTextField extends StatelessWidget {
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
           textInputAction: textInputAction,
+          textCapitalization: textCapitalization,
           enabled: enabled,
           style: textTheme.bodyMedium?.copyWith(
             color: AppColors.textPrimary,
@@ -56,6 +61,12 @@ class AppTextField extends StatelessWidget {
           ),
           decoration: InputDecoration(
             hintText: hintText,
+            hintStyle: const TextStyle(color: AppColors.textSecondary),
+            prefixText: prefixText,
+            prefixStyle: textTheme.bodyMedium?.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],

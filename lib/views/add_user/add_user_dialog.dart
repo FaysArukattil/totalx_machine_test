@@ -133,6 +133,8 @@ class _AddUserDialogState extends State<AddUserDialog> {
                 label: AppStrings.name,
                 controller: _nameController,
                 validator: Validators.name,
+                hintText: 'Sam Curren',
+                textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 enabled: !controller.isSaving,
               ),
@@ -141,6 +143,8 @@ class _AddUserDialogState extends State<AddUserDialog> {
                 label: AppStrings.phone,
                 controller: _phoneController,
                 validator: Validators.phone,
+                prefixText: '+91 ',
+                hintText: '9876543210',
                 keyboardType: TextInputType.phone,
                 inputFormatters: [
                   FilteringTextInputFormatter.digitsOnly,
@@ -154,6 +158,7 @@ class _AddUserDialogState extends State<AddUserDialog> {
                 label: AppStrings.age,
                 controller: _ageController,
                 validator: Validators.age,
+                hintText: '1 - 120',
                 keyboardType: TextInputType.number,
                 inputFormatters: [
                   FilteringTextInputFormatter.digitsOnly,

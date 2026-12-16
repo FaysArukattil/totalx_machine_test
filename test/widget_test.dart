@@ -67,7 +67,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Enter a name'), findsOneWidget);
-    expect(find.text('Enter a 10 digit phone number'), findsOneWidget);
-    expect(find.text('Enter a valid age'), findsOneWidget);
+    expect(find.text('Enter a valid 10-digit mobile number'), findsOneWidget);
+    expect(find.text('Enter a valid age (1-120)'), findsOneWidget);
   });
 }
