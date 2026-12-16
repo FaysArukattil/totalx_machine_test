@@ -9,6 +9,7 @@ import 'core/constants/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'views/auth/login_view.dart';
 import 'views/home/home_view.dart';
+import 'views/splash/splash_view.dart';
 
 class App extends StatelessWidget {
   const App({super.key});
@@ -25,7 +26,7 @@ class App extends StatelessWidget {
         title: AppStrings.appName,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        home: const AuthGate(),
+        home: const SplashView(),
       ),
     );
   }

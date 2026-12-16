@@ -103,14 +103,12 @@ class _HomeViewState extends State<HomeView> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
+        toolbarHeight: 60,
         titleSpacing: 16,
-        title: const Text(
-          AppStrings.appName,
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-        ),
+        title: const _TotalXWordmark(),
         actions: [
           IconButton(
             tooltip: AppStrings.signOut,
@@ -274,4 +272,59 @@ class _HomeViewState extends State<HomeView> {
       },
     );
   }
+}
+
+class _TotalXWordmark extends StatelessWidget {
+  const _TotalXWordmark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const Text(
+          'TOTAL-',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 1.8,
+          ),
+        ),
+        const SizedBox(width: 2),
+        ClipPath(
+          clipper: _AngledBadgeClipper(),
+          child: Container(
+            color: const Color(0xFFF2E500),
+            padding: const EdgeInsets.fromLTRB(7, 3, 7, 5),
+            child: const Text(
+              'X',
+              style: TextStyle(
+                color: Colors.black,
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+                height: 1.0,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AngledBadgeClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    return Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height * 0.78)
+      ..lineTo(0, size.height)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
