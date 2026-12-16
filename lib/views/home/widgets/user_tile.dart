@@ -12,18 +12,22 @@ class UserTile extends StatelessWidget {
     required this.user,
     this.resolvedImagePath,
     this.storageService,
+    this.onEdit,
+    this.onDelete,
   });
 
   final UserModel user;
   final String? resolvedImagePath;
   final StorageService? storageService;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
@@ -67,7 +71,7 @@ class UserTile extends StatelessWidget {
                 if (user.phone.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
-                    user.phone,
+                    '+91 ${user.phone}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.bodySmall?.copyWith(
@@ -78,6 +82,26 @@ class UserTile extends StatelessWidget {
               ],
             ),
           ),
+          if (onEdit != null)
+            IconButton(
+              tooltip: 'Edit',
+              icon: const Icon(
+                Icons.edit_outlined,
+                size: 20,
+                color: AppColors.textSecondary,
+              ),
+              onPressed: onEdit,
+            ),
+          if (onDelete != null)
+            IconButton(
+              tooltip: 'Delete',
+              icon: const Icon(
+                Icons.delete_outline,
+                size: 20,
+                color: AppColors.error,
+              ),
+              onPressed: onDelete,
+            ),
         ],
       ),
     );

@@ -45,24 +45,37 @@ class AddUserController extends ChangeNotifier {
     required String name,
     required String phone,
     required int age,
+    UserModel? existingUser,
   }) async {
     if (_isSaving) return false;
     _setSaving(true);
     try {
-      String? savedFileName;
+      String? savedFileName = existingUser?.imagePath;
       if (_imagePath != null) {
         savedFileName = await _storageService.saveImage(_imagePath!);
       }
 
-      final user = UserModel(
-        id: '',
-        name: name.trim(),
-        phone: phone.trim(),
-        age: age,
-        createdAt: DateTime.now(),
-        imagePath: savedFileName,
-      );
-      await _userService.addUser(user);
+      if (existingUser != null) {
+        final updated = UserModel(
+          id: existingUser.id,
+          name: name.trim(),
+          phone: phone.trim(),
+          age: age,
+          createdAt: existingUser.createdAt,
+          imagePath: savedFileName,
+        );
+        await _userService.updateUser(updated);
+      } else {
+        final user = UserModel(
+          id: '',
+          name: name.trim(),
+          phone: phone.trim(),
+          age: age,
+          createdAt: DateTime.now(),
+          imagePath: savedFileName,
+        );
+        await _userService.addUser(user);
+      }
       return true;
     } catch (e) {
       debugPrint('Save user error: $e');

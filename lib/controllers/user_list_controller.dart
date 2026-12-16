@@ -110,6 +110,19 @@ class UserListController extends ChangeNotifier {
     await loadInitial();
   }
 
+  Future<bool> deleteUser(String id) async {
+    try {
+      await _service.deleteUser(id);
+      _users.removeWhere((u) => u.id == id);
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = _friendlyError(e);
+      notifyListeners();
+      return false;
+    }
+  }
+
   List<UserModel> _deduplicate(List<UserModel> items) {
     final seen = <String>{};
     return items.where((item) => seen.add(item.id)).toList();

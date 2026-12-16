@@ -42,6 +42,57 @@ class _HomeViewState extends State<HomeView> {
     super.dispose();
   }
 
+  Future<void> _openUserDialog({UserModel? user}) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => AddUserDialog(user: user),
+    );
+    if (saved == true && mounted) {
+      showSnackBar(
+        context,
+        user == null ? AppStrings.userAdded : AppStrings.userUpdated,
+      );
+      context.read<UserListController>().refresh();
+    }
+  }
+
+  Future<void> _confirmDelete(UserModel user) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(AppStrings.deleteUser),
+        content: Text('Are you sure you want to delete ${user.name}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(
+              AppStrings.cancel,
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(
+              AppStrings.delete,
+              style: TextStyle(color: AppColors.error),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      final deleted =
+          await context.read<UserListController>().deleteUser(user.id);
+      if (!mounted) return;
+      showSnackBar(
+        context,
+        deleted ? AppStrings.userDeleted : AppStrings.somethingWrong,
+      );
+    }
+  }
+
   Future<void> _confirmSignOut() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -188,16 +239,7 @@ class _HomeViewState extends State<HomeView> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          final added = await showDialog<bool>(
-            context: context,
-            builder: (_) => const AddUserDialog(),
-          );
-          if (added == true && context.mounted) {
-            showSnackBar(context, AppStrings.userAdded);
-            context.read<UserListController>().refresh();
-          }
-        },
+        onPressed: () => _openUserDialog(),
         child: const Icon(Icons.add),
       ),
     );
@@ -268,7 +310,12 @@ class _HomeViewState extends State<HomeView> {
             ),
           );
         }
-        return UserTile(user: users[index]);
+        final user = users[index];
+        return UserTile(
+          user: user,
+          onEdit: () => _openUserDialog(user: user),
+          onDelete: () => _confirmDelete(user),
+        );
       },
     );
   }

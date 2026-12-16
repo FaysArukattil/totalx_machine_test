@@ -20,6 +20,14 @@ class UserService {
     }
   }
 
+  Future<void> updateUser(UserModel user) async {
+    await _users.doc(user.id).update(user.toMap());
+  }
+
+  Future<void> deleteUser(String id) async {
+    await _users.doc(id).delete();
+  }
+
   Future<List<UserModel>> fetchUsers({
     int limit = 10,
     String query = '',

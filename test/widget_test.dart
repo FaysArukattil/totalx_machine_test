@@ -15,6 +15,12 @@ class _StubUserService implements UserService {
   Future<void> addUser(UserModel user) async {}
 
   @override
+  Future<void> updateUser(UserModel user) async {}
+
+  @override
+  Future<void> deleteUser(String id) async {}
+
+  @override
   Future<List<UserModel>> fetchUsers({
     int limit = 10,
     String query = '',
@@ -44,7 +50,7 @@ void main() {
 
     expect(find.text('Anika Saris'), findsOneWidget);
     expect(find.text('Age: 34'), findsOneWidget);
-    expect(find.text('9876543210'), findsOneWidget);
+    expect(find.text('+91 9876543210'), findsOneWidget);
   });
 
   testWidgets('AddUserDialog validates empty fields on Save', (tester) async {

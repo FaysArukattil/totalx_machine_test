@@ -18,6 +18,17 @@ class FakeUserService implements UserService {
   }
 
   @override
+  Future<void> updateUser(UserModel user) async {
+    final idx = items.indexWhere((u) => u.id == user.id);
+    if (idx != -1) items[idx] = user;
+  }
+
+  @override
+  Future<void> deleteUser(String id) async {
+    items.removeWhere((u) => u.id == id);
+  }
+
+  @override
   Future<List<UserModel>> fetchUsers({
     int limit = 10,
     String query = '',

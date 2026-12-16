@@ -10,10 +10,14 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/utils/snackbar.dart';
 import '../../core/utils/validators.dart';
+import '../../models/user_model.dart';
+import '../../services/storage_service.dart';
 import '../widgets/app_text_field.dart';
 
 class AddUserDialog extends StatefulWidget {
-  const AddUserDialog({super.key});
+  const AddUserDialog({super.key, this.user});
+
+  final UserModel? user;
 
   @override
   State<AddUserDialog> createState() => _AddUserDialogState();
@@ -21,18 +25,38 @@ class AddUserDialog extends StatefulWidget {
 
 class _AddUserDialogState extends State<AddUserDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _ageController = TextEditingController();
+  late final TextEditingController _nameController;
+  late final TextEditingController _phoneController;
+  late final TextEditingController _ageController;
+  String? _existingImagePath;
+
+  bool get _isEditing => widget.user != null;
 
   @override
   void initState() {
     super.initState();
+    final user = widget.user;
+    _nameController = TextEditingController(text: user?.name ?? '');
+    _phoneController = TextEditingController(text: user?.phone ?? '');
+    _ageController = TextEditingController(
+      text: user != null ? user.age.toString() : '',
+    );
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<AddUserController>().reset();
+        _resolveExistingImage();
       }
     });
+  }
+
+  Future<void> _resolveExistingImage() async {
+    final stored = widget.user?.imagePath;
+    if (stored == null || stored.isEmpty) return;
+    final file = await StorageService().getImageFile(stored);
+    if (file != null && mounted) {
+      setState(() => _existingImagePath = file.path);
+    }
   }
 
   @override
@@ -87,6 +111,7 @@ class _AddUserDialogState extends State<AddUserDialog> {
       name: _nameController.text,
       phone: _phoneController.text,
       age: int.parse(_ageController.text.trim()),
+      existingUser: widget.user,
     );
 
     if (!mounted) return;
@@ -101,6 +126,7 @@ class _AddUserDialogState extends State<AddUserDialog> {
   Widget build(BuildContext context) {
     final controller = context.watch<AddUserController>();
     final textTheme = Theme.of(context).textTheme;
+    final previewPath = controller.imagePath ?? _existingImagePath;
 
     return Dialog(
       backgroundColor: AppColors.surface,
@@ -115,7 +141,7 @@ class _AddUserDialogState extends State<AddUserDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                AppStrings.addUser,
+                _isEditing ? AppStrings.editUser : AppStrings.addUser,
                 style: textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
@@ -124,7 +150,7 @@ class _AddUserDialogState extends State<AddUserDialog> {
               const SizedBox(height: 18),
               Center(
                 child: _AvatarPicker(
-                  imagePath: controller.imagePath,
+                  imagePath: previewPath,
                   onTap: _showImageSourceSheet,
                 ),
               ),

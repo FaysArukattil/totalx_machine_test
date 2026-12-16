@@ -31,14 +31,19 @@ class AppStrings {
   static const sortYounger = 'Age: Below 60';
   static const sortOlder = 'Age: 60 and above';
 
-  // Add user
+  // Add / Edit / Delete user
   static const addUser = 'Add A New User';
+  static const editUser = 'Edit User';
   static const name = 'Name';
   static const phone = 'Phone';
   static const age = 'Age';
   static const cancel = 'Cancel';
   static const save = 'Save';
+  static const delete = 'Delete';
+  static const deleteUser = 'Delete User';
   static const userAdded = 'User added';
+  static const userUpdated = 'User updated';
+  static const userDeleted = 'User deleted';
   static const pickCamera = 'Camera';
   static const pickGallery = 'Gallery';
 }
