@@ -38,6 +38,12 @@ class UserListController extends ChangeNotifier {
   String? _error;
   String? get error => _error;
 
+  String? get _ageCategory => switch (_filter) {
+        AgeFilter.all => null,
+        AgeFilter.older => 'older',
+        AgeFilter.younger => 'younger',
+      };
+
   Future<void> loadInitial() async {
     _isLoading = true;
     _error = null;
@@ -48,11 +54,12 @@ class UserListController extends ChangeNotifier {
       final fetched = await _service.fetchUsers(
         limit: pageSize,
         query: _query,
+        ageCategory: _ageCategory,
       );
       _users
         ..clear()
         ..addAll(_deduplicate(fetched));
-      _hasMore = _query.isEmpty && fetched.length == pageSize;
+      _hasMore = fetched.length == pageSize;
     } catch (e) {
       _error = _friendlyError(e);
     } finally {
@@ -64,7 +71,7 @@ class UserListController extends ChangeNotifier {
   Future<void> refresh() => loadInitial();
 
   Future<void> loadMore() async {
-    if (_isLoading || _isLoadingMore || !_hasMore || _query.isNotEmpty) return;
+    if (_isLoading || _isLoadingMore || !_hasMore) return;
     _isLoadingMore = true;
     _error = null;
     notifyListeners();
@@ -74,6 +81,7 @@ class UserListController extends ChangeNotifier {
       final fetched = await _service.fetchUsers(
         limit: pageSize,
         query: _query,
+        ageCategory: _ageCategory,
         startAfter: cursor,
       );
       final existingIds = _users.map((u) => u.id).toSet();
@@ -96,10 +104,10 @@ class UserListController extends ChangeNotifier {
     await loadInitial();
   }
 
-  void setFilter(AgeFilter filter) {
-    // Commit 9
+  Future<void> setFilter(AgeFilter filter) async {
+    if (_filter == filter) return;
     _filter = filter;
-    notifyListeners();
+    await loadInitial();
   }
 
   List<UserModel> _deduplicate(List<UserModel> items) {

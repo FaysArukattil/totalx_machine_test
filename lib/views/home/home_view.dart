@@ -9,6 +9,7 @@ import '../../core/utils/snackbar.dart';
 import '../../models/user_model.dart';
 import '../add_user/add_user_dialog.dart';
 import 'widgets/search_bar.dart';
+import 'widgets/sort_sheet.dart';
 import 'widgets/user_tile.dart';
 
 class HomeView extends StatefulWidget {
@@ -38,6 +39,20 @@ class _HomeViewState extends State<HomeView> {
       ..removeListener(_onScroll)
       ..dispose();
     super.dispose();
+  }
+
+  Future<void> _openSortSheet(UserListController controller) async {
+    final selected = await showModalBottomSheet<AgeFilter>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => SortSheet(selected: controller.filter),
+    );
+    if (selected != null && mounted) {
+      controller.setFilter(selected);
+    }
   }
 
   void _onScroll() {
@@ -100,7 +115,7 @@ class _HomeViewState extends State<HomeView> {
                     borderRadius: BorderRadius.circular(10),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(10),
-                      onTap: () {},
+                      onTap: () => _openSortSheet(controller),
                       child: const Icon(
                         Icons.filter_list,
                         color: Colors.white,

@@ -30,23 +30,32 @@ class UserService {
         _users.orderBy('createdAt', descending: true);
 
     final trimmedQuery = query.trim().toLowerCase();
-    if (trimmedQuery.isNotEmpty) {
-      final snapshot = await ref.get();
+    if (trimmedQuery.isEmpty && ageCategory == null) {
+      if (startAfter != null) {
+        ref = ref.startAfter([startAfter.millisecondsSinceEpoch]);
+      }
+      final snapshot = await ref.limit(limit).get();
       return snapshot.docs
           .map((doc) => UserModel.fromMap(doc.id, doc.data()))
-          .where((user) =>
-              user.name.toLowerCase().contains(trimmedQuery) ||
-              user.phone.toLowerCase().contains(trimmedQuery))
           .toList();
     }
 
+    final snapshot = await ref.get();
+    var users = snapshot.docs
+        .map((doc) => UserModel.fromMap(doc.id, doc.data()))
+        .where((user) {
+          final matchesCategory =
+              ageCategory == null || user.ageCategory == ageCategory;
+          final matchesQuery = trimmedQuery.isEmpty ||
+              user.name.toLowerCase().contains(trimmedQuery) ||
+              user.phone.toLowerCase().contains(trimmedQuery);
+          return matchesCategory && matchesQuery;
+        });
+
     if (startAfter != null) {
-      ref = ref.startAfter([startAfter.millisecondsSinceEpoch]);
+      users = users.where((user) => user.createdAt.isBefore(startAfter));
     }
 
-    final snapshot = await ref.limit(limit).get();
-    return snapshot.docs
-        .map((doc) => UserModel.fromMap(doc.id, doc.data()))
-        .toList();
+    return users.take(limit).toList();
   }
 }
