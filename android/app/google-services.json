@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "450722883748",
+    "project_id": "totalx-machine-test-537f9",
+    "storage_bucket": "totalx-machine-test-537f9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:450722883748:android:a9b5c8fbf08ba220a05e31",
+        "android_client_info": {
+          "package_name": "com.faysarukattil.totalx_machine_test"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "450722883748-k71d30gg4ghhdn32t309lojkgnn62rf2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.faysarukattil.totalx_machine_test",
+            "certificate_hash": "0273aee0664692990a741ee6351ebf82b80be6b1"
+          }
+        },
+        {
+          "client_id": "450722883748-poqslr5vaqenisbicafufcijlqq4jdh5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBVDdlXY3bSZWRn1lDdN06inJD3SsoTK7s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "450722883748-poqslr5vaqenisbicafufcijlqq4jdh5.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
